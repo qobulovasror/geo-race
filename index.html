@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Geo Race</title>
+    <meta name="description" content="Everyone gets the same city name. Find its light on the globe and land there first." />
+    <meta property="og:title" content="Geo Race" />
+    <meta property="og:description" content="Everyone gets the same city name. Find its light on the globe and land there first." />
+    <meta name="theme-color" content="#050b16" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <style>
+      :root { color-scheme: dark; font: 500 16px/1.35 ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, sans-serif; }
+      /* Distance to the edges: never under the notch or the home bar. */
+      :root { --t: max(12px, env(safe-area-inset-top)); --r: max(12px, env(safe-area-inset-right)); --b: max(12px, env(safe-area-inset-bottom)); --l: max(12px, env(safe-area-inset-left)); --key: 68px; }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html { overscroll-behavior: none; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+      body { margin: 0; height: 100vh; overflow: hidden; background: #050b16; color: #f3f6fb; }
+      [hidden] { display: none !important; }
+      #scene { touch-action: none; position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+      #labels, #hud { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+      #labels span { position: absolute; left: 0; top: 0; font-size: 13px; white-space: nowrap; color: #dfe9f7; text-shadow: 0 0 4px #000, 0 1px 2px #000; }
+      #labels span.target { font-size: 18px; font-weight: 700; color: #7dffb4; }
+      #labels span.racer { font-size: 14px; font-weight: 700; }
+      .bot { font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 5px; background: #33476a; color: #dfe9f7; text-shadow: none; }
+      .panel { position: absolute; background: rgb(6 14 28 / 72%); border-radius: 14px; padding: 10px 16px; }
+      #goal { top: 18px; left: 50%; transform: translateX(-50%); text-align: center; min-width: 240px; max-width: calc(100vw - 540px); }
+      #round { font-size: 14px; color: #a9bbd6; }
+      #city { font-size: clamp(26px, 4vw, 42px); font-weight: 700; line-height: 1.1; }
+      #time { font-size: 20px; font-variant-numeric: tabular-nums; min-height: 1.35em; }
+      #time.low { color: #ff8d6b; }
+      #hint { font-size: 18px; color: #ffd98a; }
+      #arrow { width: 34px; margin: 4px auto 2px; color: #ffd98a; display: block; }
+      .board { list-style: none; margin: 0; }
+      .board li { display: flex; align-items: center; gap: 8px; min-width: 210px; line-height: 1.6; }
+      .board li.me span { font-weight: 700; }
+      .board s { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+      .board span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .board i { font-style: normal; font-size: 14px; color: #7dffb4; }
+      .board strong { min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+      #board { top: 18px; left: 18px; max-width: max(242px, 50vw - 142px); }
+      #dial { right: 18px; bottom: 18px; display: grid; justify-items: center; gap: 4px; }
+      #needle { width: 46px; height: 46px; border: 2px solid #51698f; border-radius: 50%; display: flex; justify-content: center; }
+      #needle b { font-size: 14px; color: #ff8d6b; line-height: 1.2; }
+      #speed { font-size: 14px; color: #a9bbd6; font-variant-numeric: tabular-nums; }
+      #note { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 250px); text-align: center; font-size: 20px; font-weight: 600; padding: 10px 18px; border-radius: 14px; background: rgb(6 14 28 / 78%); }
+      #note:empty { display: none; }
+      #note.good { color: #7dffb4; }
+      #note.bad { color: #ffb39c; }
+      #note.tip { font-weight: 500; color: #ffe7b0; }
+      #note .icon { vertical-align: -0.25em; }
+      #note.tip kbd, #keys kbd { padding: 1px 7px; border-radius: 6px; background: #33476a; }
+      #hud button, #hud input { pointer-events: auto; }
+      #board button { padding: 2px; border-radius: 6px; background: none; color: #a9bbd6; vertical-align: middle; }
+      #board button:hover { background: #2a4370; }
+      #chat { position: absolute; right: 18px; bottom: calc(12vh + 80px); width: min(330px, 40vw); display: grid; gap: 8px; font-size: 14px; }
+      #log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: start; justify-content: end; gap: 4px; max-height: 26vh; overflow: hidden; }
+      #log li { padding: 4px 10px; border-radius: 10px; background: rgb(6 14 28 / 78%); font-size: 15px; overflow-wrap: anywhere; animation: fade 8s forwards; }
+      @keyframes fade { 90% { opacity: 1; } to { opacity: 0; } }
+      #phrases { position: static; display: grid; grid: repeat(5, auto) / auto-flow auto; padding: 6px 8px; }
+      #phrases button { justify-content: start; gap: 7px; padding: 1px 6px; border-radius: 6px; background: none; color: #a9bbd6; font-size: 14px; font-weight: 500; white-space: nowrap; }
+      #phrases button:hover { background: #2a4370; }
+      #text { width: 100%; }
+      #text::placeholder { color: #a9bbd6; }
+      #phrases kbd { font-variant-numeric: tabular-nums; }
+      #pad, #talk, #tools #pause { display: none; }
+      .away { opacity: 0.5; }
+      .icon { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .card { display: grid; gap: 16px; justify-items: stretch; padding: 24px 28px; border: 1px solid rgb(255 255 255 / 13%); border-radius: 24px; background: rgb(9 20 40 / 58%); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 18px 60px rgb(0 0 0 / 45%); text-align: left; }
+      #lost { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 1; padding: 8px 20px; border-radius: 0 0 14px 14px; background: #8f2d13; font-weight: 700; }
+      #tools { position: fixed; top: max(18px, var(--t)); right: max(18px, var(--r)); z-index: 1; display: flex; gap: 8px; }
+      #tools button { display: flex; padding: 9px; border-radius: 12px; background: rgb(22 38 66 / 85%); }
+      #tools button:hover { background: #2a4370; }
+      #tools .icon { width: 24px; height: 24px; }
+      #sound[aria-pressed='true'] .waves, #sound[aria-pressed='false'] .cross { display: none; }
+      #keys { left: 18px; bottom: 18px; font-size: 14px; color: #a9bbd6; }
+      kbd { font: inherit; color: #f3f6fb; font-weight: 700; }
+      .screen { position: fixed; inset: 0; display: grid; place-content: safe center; justify-items: center; gap: 16px; padding: 24px max(24px, var(--r)) max(24px, var(--b)) max(24px, var(--l)); overflow: auto; }
+      #menu { background: radial-gradient(circle at 30% 50%, rgb(5 11 22 / 45%), transparent 70%); }
+      #over { background: rgb(5 11 22 / 45%); }
+      h1, h2 { margin: 0; line-height: 1; outline: none; }
+      h1 { font-size: clamp(34px, 5vw, 52px); letter-spacing: -0.02em; }
+      h2 { font-size: 34px; }
+      .card p { margin: 0; color: #c3d1e6; }
+      #intro { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; }
+      #intro img { width: 84px; grid-row: span 2; }
+      #intro p { max-width: 36ch; }
+      #menu .card { width: min(536px, calc(100vw - 48px)); }
+      #menu .card.room { width: min(900px, calc(100vw - 48px)); }
+      #invite { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+      #invite .actions { flex: 1; flex-wrap: nowrap; }
+      #code { color: #ffd98a; letter-spacing: 0.08em; }
+      #setup, #look { display: grid; gap: 16px; }
+      #look button { justify-self: end; }
+      #columns { display: flex; flex-wrap: wrap; gap: 20px 36px; }
+      #lobby { flex: 1; min-width: 240px; display: grid; gap: 10px; align-content: start; }
+      #lobby .board { padding: 0; }
+      .empty { color: #b4c5de; animation: wait 1.8s ease-in-out infinite; }
+      .empty s { border: 2px dashed #6f86ab; }
+      @keyframes wait { 50% { opacity: 0.55; } }
+      .team { margin-top: 4px; font-size: 14px; font-weight: 700; }
+      .friends { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid rgb(255 255 255 / 13%); }
+      .line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: #c3d1e6; }
+      .line label { width: 140px; }
+      #paint { display: grid; gap: 14px; }
+      #paint > button { justify-self: end; }
+      #paint fieldset { flex-wrap: wrap; }
+      #paint legend { float: none; width: 100%; }
+      #preview { width: 100%; height: 170px; }
+      #paint .icon { display: block; margin: 2px auto; }
+      #colors span:not(:has(svg)) { width: 36px; height: 36px; border-radius: 50%; background: var(--c) !important; }
+      #colors input:checked + span:not(:has(svg)) { box-shadow: 0 0 0 3px #0b1a30, 0 0 0 6px #f3f6fb; }
+      #colors input:disabled + span { opacity: 0.2; cursor: default; }
+      #colors { gap: 12px; }
+      #links { display: flex; gap: 6px; }
+      #links a { display: flex; padding: 9px; border-radius: 12px; color: #a9bbd6; }
+      #links a:hover { color: #f3f6fb; background: #2a4370; }
+      /* An address that is not known yet stays out of sight. */
+      #links a[href=''] { display: none; }
+      #status:empty { display: none; }
+      #status { color: #ffb39c; }
+      input:not([type='radio'], [type='range']), select { font: inherit; padding: 8px 12px; border: 1px solid #51698f; border-radius: 10px; background: rgb(6 14 28 / 70%); color: #f3f6fb; min-width: 0; }
+      #link { flex: 1; }
+      #name { flex: 1; max-width: 210px; }
+      #enter { text-transform: uppercase; letter-spacing: 0.1em; }
+      #enter::placeholder { text-transform: none; letter-spacing: 0; }
+      input[type='range'] { width: 220px; accent-color: #ff8a4c; }
+      fieldset { border: 0; margin: 0; padding: 0; display: flex; align-items: center; gap: 6px; min-width: 0; }
+      #choices { display: grid; gap: 10px; }
+      #choices:disabled label { cursor: default; }
+      #choices:disabled label span { background: none; }
+      legend { float: left; width: 140px; display: flex; align-items: center; gap: 8px; color: #c3d1e6; }
+      legend .icon { color: #7fb2e8; }
+      fieldset label { cursor: pointer; }
+      input[type='radio'] { position: absolute; opacity: 0; }
+      fieldset label span { display: block; min-width: 36px; padding: 7px 12px; border-radius: 10px; background: rgb(40 64 106 / 60%); color: #dfe9f7; text-align: center; }
+      fieldset:enabled label:hover input:not(:checked) + span { background: #2a4370; }
+      fieldset input:checked + span { background: #f3f6fb !important; color: #0b1a30; font-weight: 700; }
+      dialog { color: inherit; max-width: calc(100vw - 32px); height: fit-content; align-content: start; }
+      dialog:not([open]) { display: none; }
+      dialog::backdrop { background: rgb(3 8 18 / 55%); }
+      button { font: inherit; font-size: 19px; font-weight: 700; padding: 12px 28px; border: 0; border-radius: 999px; background: #c8431f; color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
+      button:disabled { opacity: 0.6; cursor: default; }
+      button:hover { background: #dd5530; }
+      button.quiet { background: #2a4370; }
+      button.small { font-size: 16px; padding: 8px 16px; }
+      #play { min-width: 180px; }
+      button.quiet:hover { background: #365389; }
+      button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, fieldset input:focus-visible + span { outline: 3px solid #ffd98a; outline-offset: 2px; }
+      #final { padding: 0; font-size: 19px; }
+      #final li { min-width: min(400px, 78vw); }
+      #winner { text-align: center; font-size: clamp(34px, 6vw, 52px); }
+      .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+      #over .actions { justify-content: center; }
+      @media (min-aspect-ratio: 5/4) { #menu { justify-content: safe start; padding-left: max(var(--l), clamp(24px, 6vw, 110px)); } #links { position: fixed; right: max(18px, var(--r)); bottom: max(18px, var(--b)); } }
+      @media (max-width: 760px) { #goal, #note { max-width: calc(100vw - 32px); } #goal { top: auto; bottom: 22%; } #keys { display: none; } legend { float: none; width: 100%; } fieldset { flex-wrap: wrap; } }
+      @media (max-height: 700px) { .card { gap: 10px; padding: 14px 22px; } #choices { gap: 6px; } #setup { gap: 10px; } #intro img { width: 64px; } }
+      /* In a low window a message takes the place of the tagline, or it would be below the edge. */
+      @media (max-height: 620px) { .card:has(#status:not(:empty)) { #intro p { display: none; } #intro img { width: 42px; } } }
+      /* A blur over a moving picture is slow on phones. */
+      @media (pointer: coarse) { .card { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(9 20 40 / 86%); } dialog.card { background: #0a1730; } }
+      @media (max-width: 760px) and (max-aspect-ratio: 5/4) {
+        /* Starts below the buttons in the corner, or they would cover what scrolls by. */
+        .screen { grid-template-columns: 100%; top: calc(var(--t) + 58px); padding: 0 var(--r) var(--b) var(--l); }
+        #menu, #over { background: none; }
+        #menu .card, #menu .card.room, #over .card { width: 100%; padding: 16px; gap: 12px; }
+        #setup, #choices { gap: 8px; }
+        #intro img { width: 60px; }
+        legend { margin-bottom: 2px; }
+        #choices fieldset, #look fieldset { gap: 4px; }
+        #choices label:nth-of-type(8) span, #choices label:has(~ label:nth-of-type(8)) span { min-width: 0; width: calc((100vw - 34px - var(--l) - var(--r)) / 8 - 4px); max-width: 44px; padding: 7px 0; }
+        #invite .actions { flex: 0 0 100%; }
+        #link { width: 0; }
+        .card, #setup, #lobby, .friends { grid-template-columns: minmax(0, 1fr); }
+        #lobby { min-width: 100%; }
+        .line label { width: auto; }
+        #final li { min-width: 0; }
+        dialog.card { padding: 18px 16px; width: 100%; }
+      }
+      /* A phone on its side: the buttons in the corner stay free. */
+      @media (max-height: 500px) and (min-aspect-ratio: 5/4) {
+        .screen { grid-template-columns: 100%; padding: var(--t) calc(var(--r) + 110px) var(--b) max(24px, var(--l)); }
+        #menu { justify-items: start; }
+        #menu .card, #menu .card.room { width: min(536px, 100%); }
+        #menu .card.room { width: 100%; }
+        #preview { height: 110px; }
+        #final { font-size: 16px; line-height: 1.2; }
+        #over .card { gap: 8px; }
+      }
+
+      /* --- In the air on a touch screen --- */
+      .touch #hud, .touch #tools { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+      .touch #keys, .touch #phrases kbd { display: none; }
+      .touch #pad { display: block; }
+      .touch #pad div { position: absolute; bottom: var(--b); display: grid; grid: auto-flow var(--key) / var(--key) var(--key); gap: 8px; }
+      .touch #pad div:first-child { left: var(--l); }
+      .touch #pad div:last-child { right: var(--r); }
+      .touch #pad button, .touch #talk { display: flex; flex-direction: column; gap: 2px; width: var(--key); height: var(--key); padding: 0; border-radius: 20px; background: rgb(22 38 66 / 78%); font-size: 11px; line-height: 1; touch-action: none; }
+      .touch #pad button[value='Space'] { background: #c8431f; }
+      .touch #pad button.on { background: #f3f6fb; color: #0b1a30; }
+      .touch #pad .icon, .touch #talk .icon { width: 30px; height: 30px; }
+      .touch #dial { left: var(--l); right: auto; bottom: calc(var(--b) + var(--key) + 8px); width: var(--key); height: var(--key); padding: 4px 0; align-content: center; gap: 2px; border-radius: 20px; }
+      .touch #needle { width: 38px; height: 38px; }
+      .touch #speed { font-size: 11px; }
+      .touch #talk { position: absolute; left: calc(var(--l) + var(--key) + 8px); bottom: calc(var(--b) + var(--key) + 8px); }
+      .touch #chat { display: contents; }
+      .touch #log { position: absolute; right: var(--r); top: calc(var(--t) + 56px); width: min(50vw - 120px - var(--r), 300px); max-height: calc(100dvh - var(--t) - var(--b) - 2 * var(--key) - 70px); align-items: end; }
+      .touch #phrases, .touch #write { display: none; }
+      .touch .open #phrases { position: absolute; z-index: 1; left: var(--l); right: var(--r); bottom: calc(var(--b) + 52px); display: grid; grid: auto-flow 40px / repeat(5, 1fr); gap: 6px; padding: 8px; background: rgb(6 14 28 / 94%); }
+      .touch #phrases button { justify-content: center; padding: 0 6px; background: rgb(40 64 106 / 70%); color: #f3f6fb; white-space: normal; line-height: 1.1; }
+      .touch .open #write { position: absolute; z-index: 1; left: var(--l); right: var(--r); bottom: var(--b); display: block; }
+      /* Below 16px an iPhone zooms in on a text box. */
+      .touch #text { font-size: 16px; background: #060e1c; }
+      .touch #goal { top: var(--t); bottom: auto; padding: 6px 14px; min-width: 200px; max-width: calc(100vw - 420px - var(--l) - var(--r)); }
+      .touch #arrow { position: absolute; right: 10px; top: 26px; }
+      .touch #goal:has(#arrow:not([hidden])) { padding-right: 50px; }
+      .touch #city { font-size: 24px; }
+      .touch #time { font-size: 18px; min-height: 0; }
+      .touch #hint { font-size: 15px; }
+      .touch #board { top: var(--t); left: var(--l); max-width: 190px; padding: 6px 10px; font-size: 14px; }
+      .touch #board li { min-width: 150px; line-height: 1.45; }
+      .touch #board button { padding: 6px; margin: -6px 0; pointer-events: auto; }
+      .touch #note { bottom: var(--b); max-width: calc(100vw - 4 * var(--key) - 48px - var(--l) - var(--r)); font-size: 16px; padding: 8px 14px; }
+      .touch:has(#hud:not([hidden])) #tools { top: var(--t); right: var(--r); }
+      .touch:has(#hud:not([hidden])) #pause { display: flex; }
+      /* Safari leaves a sideways phone only this much: one row of buttons on the left, so the table fits above. */
+      @media (max-height: 400px) and (min-aspect-ratio: 5/4) {
+        :root { --key: 58px; }
+        .touch #dial { left: calc(var(--l) + 2 * var(--key) + 16px); bottom: var(--b); }
+        .touch #needle { width: 32px; height: 32px; }
+        .touch #talk { left: auto; right: calc(var(--r) + 150px); top: var(--t); bottom: auto; width: 42px; height: 42px; border-radius: 12px; }
+        .touch #talk .icon { width: 24px; height: 24px; }
+        .touch #board { font-size: 12px; padding: 4px 10px; }
+        .touch #board li { line-height: 1.3; }
+        .touch .team { margin-top: 0; font-size: 12px; }
+        .touch #note { max-width: calc(100vw - 6 * var(--key) - 60px - 2 * max(var(--l), var(--r))); font-size: 14px; padding: 5px 12px; }
+      }
+      @media (max-aspect-ratio: 1/1) {
+        .touch #hud { display: grid; align-content: start; justify-items: start; gap: 8px; padding: var(--t) var(--r) 0 var(--l); }
+        .touch #goal, .touch #board { position: static; transform: none; }
+        .touch #goal { order: -1; position: relative; inset: auto; justify-self: stretch; margin-right: 50px; max-width: none; }
+        .touch #note { bottom: calc(var(--b) + 2 * var(--key) + 20px); max-width: calc(100vw - 24px); }
+        .touch #log { top: calc(var(--t) + 156px); width: calc(100vw - 198px - var(--l) - var(--r)); max-height: 26vh; }
+        .touch .open #phrases { grid-template-columns: 1fr 1fr; }
+        .touch:has(#hud:not([hidden])) #tools { flex-direction: column; }
+      }
+      @media (prefers-reduced-motion: reduce) { .empty { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <svg hidden>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5Z" fill="currentColor" /></symbol>
+      <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.4-4 3-6 6.5-6s6.1 2 6.5 6M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c2 .8 3.2 2.7 3.5 5.5" /></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.5c4.5-4.8 7-8.3 7-11.5a7 7 0 0 0-14 0c0 3.2 2.5 6.7 7 11.5Z" /><circle cx="12" cy="10" r="2.5" /></symbol>
+      <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3" /><path d="M12 8V4M9 13v1.5M15 13v1.5M2 12.5v3M22 12.5v3" /></symbol>
+      <symbol id="i-skill" viewBox="0 0 24 24"><path d="M4 18a9 9 0 1 1 16 0M12 15l4-5" /></symbol>
+      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4c5-2.5 8 2.5 14 0v10c-6 2.5-9-2.5-14 0" /></symbol>
+      <symbol id="i-teams" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.5 3 7.5 7.5 9.5 4.5-2 7.5-5 7.5-9.5V6ZM12 3v18" /></symbol>
+      <symbol id="i-plane" viewBox="0 0 24 24"><path d="M12 2.5c1 0 1.6 1 1.6 2.4v4.3l7.4 4.4v2.2l-7.4-2.3v4l2.2 1.7v1.6L12 19.7l-3.8 1.1v-1.6l2.2-1.7v-4L3 15.8v-2.2l7.4-4.4V4.9c0-1.4.6-2.4 1.6-2.4Z" fill="currentColor" stroke="none" /></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="M10 5 4 11l6 6M4 11h9a7 7 0 0 1 7 7v1" /></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="m14 5 6 6-6 6M20 11h-9a7 7 0 0 0-7 7v1" /></symbol>
+      <symbol id="i-fast" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M5 19l7-7 7 7" /></symbol>
+      <symbol id="i-slow" viewBox="0 0 24 24"><path d="m5 8 7 7 7-7" /></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3" /></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3.1-.3 6.4-1.5 6.4-7A5.4 5.4 0 0 0 20 4.8 5 5 0 0 0 19.9 1S18.7.6 16 2.5a13.4 13.4 0 0 0-7 0C6.3.6 5.1 1 5.1 1A5 5 0 0 0 5 4.8a5.4 5.4 0 0 0-1.5 3.7c0 5.5 3.3 6.7 6.4 7A3.4 3.4 0 0 0 9 18.1V22" /></symbol>
+      <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 20.5c.6-4.5 3.8-6.5 8-6.5s7.4 2 8 6.5" /></symbol>
+      <symbol id="i-telegram" viewBox="0 0 24 24"><path d="M21.5 3.5 2.5 11l6 2.3L18 6.5l-7.3 8 .1 5.5 3-3.3 4 3Z" /></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" /><path d="M16 4H6.5A2.5 2.5 0 0 0 4 6.5V16" /></symbol>
+      <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M9 9h.01M15 15h.01M12 12h.01M15 9h.01M9 15h.01" stroke-width="2.6" /></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></symbol>
+      <symbol id="i-leave" viewBox="0 0 24 24"><path d="M14 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H14M10 12h11M17.5 8l4 4-4 4" /></symbol>
+      <symbol id="i-again" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4v4.5H9" /></symbol>
+      <symbol id="i-lang" viewBox="0 0 24 24"><path d="M3 6h10M8 3.5V6M11 6c-1 4-4 7-7.5 8.5M5.5 9c1 2.5 3 4.5 5.5 5.5M12 20.5 16.5 10 21 20.5M13.6 17h5.8" /></symbol>
+      <symbol id="i-map" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18" /></symbol>
+      <symbol id="i-border" viewBox="0 0 24 24"><path d="M4 20c1-5 5-4 6-8s5-3 10-8" stroke-dasharray="3.5 3.5" /></symbol>
+      <symbol id="i-tower" viewBox="0 0 24 24"><path d="M12 2v4M12 6c0 7-2 11-5.5 15M12 6c0 7 2 11 5.5 15M8.5 16h7M10.5 10.5h3" /></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5.5 4.5h13A1.5 1.5 0 0 1 20 6v9.5a1.5 1.5 0 0 1-1.5 1.5H12l-5 3.5V17H5.5A1.5 1.5 0 0 1 4 15.5V6a1.5 1.5 0 0 1 1.5-1.5Z" /></symbol>
+      <symbol id="i-muted" viewBox="0 0 24 24"><path d="M9 4.5h9.5A1.5 1.5 0 0 1 20 6v9.5M16 17h-4l-5 3.5V17H5.5A1.5 1.5 0 0 1 4 15.5V6M3 3l18 18" /></symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor" /><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" /></symbol>
+    </svg>
+    <canvas id="scene"></canvas>
+    <div id="labels" aria-hidden="true" hidden></div>
+    <div id="hud" hidden>
+      <ol id="board" class="board panel"></ol>
+      <div id="goal" class="panel">
+        <div id="round"></div>
+        <div id="city"></div>
+        <div id="time"></div>
+        <div id="hint"></div>
+        <svg id="arrow" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Direction to the city" data-t-aria-label="arrow" hidden><path d="M12 1 21 22 12 17 3 22Z" /></svg>
+      </div>
+      <div id="note" role="status"></div>
+      <div id="keys" class="panel">
+        <kbd>A</kbd> <kbd>D</kbd> <span data-t="keyTurn">turn</span> · <kbd>W</kbd> <kbd>S</kbd> <span data-t="keySpeed">speed</span> ·
+        <kbd data-t="space">Space</kbd> <span data-t="keyHere">it's here</span> · <kbd>Tab</kbd> <span data-t="keyGlobe">globe (hold)</span> ·
+        <kbd>M</kbd> <span data-t="keySound">sound</span> · <kbd>Esc</kbd> <span data-t="keyMenu">menu</span>
+      </div>
+      <div id="chat" hidden>
+        <button id="talk" type="button" aria-label="Team chat" data-t-aria-label="teamChat"><svg class="icon" aria-hidden="true"><use href="#i-chat" /></svg></button>
+        <ul id="log" role="log" aria-label="Team chat" data-t-aria-label="teamChat"></ul>
+        <div id="phrases" class="panel"></div>
+        <form id="write"><input id="text" maxlength="80" enterkeyhint="send" autocomplete="off" placeholder="Enter: write to your team" data-t-placeholder="write" aria-label="Message to your team" data-t-aria-label="writeLabel" /></form>
+      </div>
+      <div id="dial" class="panel"><div id="needle" aria-hidden="true"><b data-t="north">N</b></div><div id="speed"></div></div>
+      <!-- Each button holds down the key in its value. -->
+      <div id="pad">
+        <div>
+          <button type="button" tabindex="-1" value="KeyA" aria-label="Turn left" data-t-aria-label="turnLeft"><svg class="icon" aria-hidden="true"><use href="#i-left" /></svg></button>
+          <button type="button" tabindex="-1" value="KeyD" aria-label="Turn right" data-t-aria-label="turnRight"><svg class="icon" aria-hidden="true"><use href="#i-right" /></svg></button>
+        </div>
+        <div>
+          <button type="button" tabindex="-1" value="Tab" aria-label="globe (hold)" data-t-aria-label="keyGlobe"><svg class="icon" aria-hidden="true"><use href="#i-map" /></svg></button>
+          <button type="button" tabindex="-1" value="KeyW" aria-label="Faster" data-t-aria-label="faster"><svg class="icon" aria-hidden="true"><use href="#i-fast" /></svg></button>
+          <button type="button" tabindex="-1" value="Space"><svg class="icon" aria-hidden="true"><use href="#i-pin" /></svg><span data-t="keyHere">it's here</span></button>
+          <button type="button" tabindex="-1" value="KeyS" aria-label="Slower" data-t-aria-label="slower"><svg class="icon" aria-hidden="true"><use href="#i-slow" /></svg></button>
+        </div>
+      </div>
+    </div>
+    <div id="menu" class="screen">
+      <div class="card">
+        <div id="intro">
+          <img src="/icon.svg" alt="" />
+          <h1>Geo Race</h1>
+          <p data-t="tagline">Everyone gets the same city name. Find its light on the globe and land there first.</p>
+        </div>
+        <div id="invite" hidden>
+          <h2><span data-t="room">Room</span> <span id="code"></span></h2>
+          <div class="actions">
+            <input id="link" readonly aria-label="Link for your friends" data-t-aria-label="linkLabel" />
+            <button id="copy" type="button" class="quiet small"><svg class="icon" aria-hidden="true"><use href="#i-copy" /></svg><span data-t="copy">Copy link</span></button>
+          </div>
+        </div>
+        <form id="setup">
+          <div id="columns">
+          <div id="lobby" hidden>
+            <ul id="players" class="board"></ul>
+            <button id="swap" type="button" class="quiet small"><svg class="icon" aria-hidden="true"><use href="#i-teams" /></svg><span data-t="switchTeam">Switch team</span></button>
+          </div>
+          <fieldset id="choices">
+            <fieldset>
+              <legend><svg class="icon" aria-hidden="true"><use href="#i-pin" /></svg><span data-t="cities">Cities</span></legend>
+              <label><input type="radio" name="level" value="0" checked /><span data-t="easy">Easy</span></label>
+              <label><input type="radio" name="level" value="1" /><span data-t="medium">Medium</span></label>
+              <label><input type="radio" name="level" value="2" /><span data-t="hard">Hard</span></label>
+            </fieldset>
+            <fieldset>
+              <legend><svg class="icon" aria-hidden="true"><use href="#i-bot" /></svg><span data-t="bots">Bots</span></legend>
+              <label><input type="radio" name="bots" value="0" /><span>0</span></label>
+              <label><input type="radio" name="bots" value="1" /><span>1</span></label>
+              <label><input type="radio" name="bots" value="2" /><span>2</span></label>
+              <label><input type="radio" name="bots" value="3" checked /><span>3</span></label>
+              <label><input type="radio" name="bots" value="4" /><span>4</span></label>
+              <label><input type="radio" name="bots" value="5" /><span>5</span></label>
+              <label><input type="radio" name="bots" value="6" /><span>6</span></label>
+              <label><input type="radio" name="bots" value="7" /><span>7</span></label>
+            </fieldset>
+            <fieldset>
+              <legend><svg class="icon" aria-hidden="true"><use href="#i-skill" /></svg><span data-t="botSkill">Bot skill</span></legend>
+              <label><input type="radio" name="skill" value="0" checked /><span data-t="easy">Easy</span></label>
+              <label><input type="radio" name="skill" value="1" /><span data-t="medium">Medium</span></label>
+              <label><input type="radio" name="skill" value="2" /><span data-t="hard">Hard</span></label>
+            </fieldset>
+            <fieldset>
+              <legend><svg class="icon" aria-hidden="true"><use href="#i-flag" /></svg><span data-t="rounds">Rounds</span></legend>
+              <label><input type="radio" name="rounds" value="5" /><span>5</span></label>
+              <label><input type="radio" name="rounds" value="6" checked /><span>6</span></label>
+              <label><input type="radio" name="rounds" value="8" /><span>8</span></label>
+            </fieldset>
+            <fieldset>
+              <legend><svg class="icon" aria-hidden="true"><use href="#i-teams" /></svg><span data-t="teams">Teams</span></legend>
+              <label><input type="radio" name="teams" value="0" checked /><span data-t="off">Off</span></label>
+              <label><input type="radio" name="teams" value="1" /><span data-t="versus">Orange vs Blue</span></label>
+            </fieldset>
+          </fieldset>
+          </div>
+          <p id="waiting" role="status" hidden></p>
+          <div class="actions">
+            <button id="play"><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg><span data-t="play">Play</span></button>
+            <button id="leave" type="button" class="quiet" hidden><svg class="icon" aria-hidden="true"><use href="#i-leave" /></svg><span data-t="leave">Leave</span></button>
+          </div>
+        </form>
+        <div class="friends">
+          <form id="who" class="line">
+            <label for="name" data-t="yourName">Your name</label>
+            <input id="name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Random" data-t-placeholder="random" />
+            <button id="dice" type="button" class="quiet small" title="Random name" data-t-title="randomName" aria-label="Random name" data-t-aria-label="randomName" hidden><svg class="icon" aria-hidden="true"><use href="#i-dice" /></svg></button>
+            <button id="fleet" type="button" class="quiet small" title="Your plane" data-t-title="yourPlane" aria-label="Your plane" data-t-aria-label="yourPlane"><svg class="icon" aria-hidden="true"><use href="#i-plane" /></svg></button>
+          </form>
+          <form id="join" class="line">
+            <button id="friends" type="button" class="quiet small"><svg class="icon" aria-hidden="true"><use href="#i-friends" /></svg><span data-t="withFriends">Play with friends</span></button>
+            <span data-t="or">or</span>
+            <input id="enter" lang="en" maxlength="4" size="6" autocomplete="off" autocapitalize="characters" spellcheck="false" required pattern="[A-Za-z0-9]{4}" title="4 letters or digits" data-t-title="codeRule" placeholder="Code" data-t-placeholder="code" aria-label="Room code" data-t-aria-label="roomCode" />
+            <button class="quiet small" data-t="join">Join</button>
+          </form>
+        </div>
+        <p id="status" role="status"></p>
+      </div>
+      <!-- A link without an address is hidden: fill in the href to show it. -->
+      <nav id="links">
+        <a href="https://github.com/qobulovasror/geo-race" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github" /></svg></a>
+        <a href="https://qobulov.uz" target="_blank" rel="noopener" title="qobulov.uz" aria-label="qobulov.uz"><svg class="icon" aria-hidden="true"><use href="#i-person" /></svg></a>
+        <a href="" target="_blank" rel="noopener" title="Telegram" aria-label="Telegram"><svg class="icon" aria-hidden="true"><use href="#i-telegram" /></svg></a>
+      </nav>
+    </div>
+    <div id="over" class="screen" hidden>
+      <div class="card">
+        <h2 id="winner" tabindex="-1"></h2>
+        <ol id="final" class="board"></ol>
+        <p id="patience" role="status"></p>
+        <div class="actions">
+          <button id="again" type="button"><svg class="icon" aria-hidden="true"><use href="#i-again" /></svg><span data-t="again">Play again</span></button>
+          <button id="settings" type="button" class="quiet" data-t="change">Change settings</button>
+          <button id="exit" type="button" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-leave" /></svg><span data-t="leave">Leave</span></button>
+        </div>
+      </div>
+    </div>
+    <dialog id="ask" class="card" aria-labelledby="ask-title">
+      <h2 id="ask-title" data-t="leaveGame">Leave the game?</h2>
+      <p id="ask-text"></p>
+      <div class="actions">
+        <button id="stay" type="button" autofocus><svg class="icon" aria-hidden="true"><use href="#i-play" /></svg><span data-t="keepFlying">Keep flying</span></button>
+        <button id="restart" type="button" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-again" /></svg><span data-t="restart">Restart</span></button>
+        <button id="go" type="button" class="quiet"><svg class="icon" aria-hidden="true"><use href="#i-leave" /></svg><span data-t="leave">Leave</span></button>
+      </div>
+    </dialog>
+    <dialog id="hangar" class="card" aria-labelledby="hangar-title">
+      <h2 id="hangar-title" data-t="yourPlane">Your plane</h2>
+      <canvas id="preview" aria-hidden="true"></canvas>
+      <form id="paint" method="dialog">
+        <fieldset id="models"></fieldset>
+        <fieldset id="colors"></fieldset>
+        <p id="team-color" data-t="teamColor">In a team game your plane has the color of your team.</p>
+        <button class="small" autofocus data-t="done">Done</button>
+      </form>
+    </dialog>
+    <dialog id="options" class="card" aria-labelledby="options-title">
+      <h2 id="options-title" data-t="settings">Settings</h2>
+      <form id="look" method="dialog">
+            <fieldset>
+              <legend><svg class="icon" aria-hidden="true"><use href="#i-lang" /></svg><span data-t="language">Language</span></legend>
+              <select id="lang" aria-label="Language" data-t-aria-label="language"></select>
+            </fieldset>
+            <fieldset>
+              <legend><svg class="icon" aria-hidden="true"><use href="#i-map" /></svg><span data-t="map">Map</span></legend>
+              <label><input type="radio" name="map" value="terrain" checked /><span data-t="terrain">Terrain</span></label>
+              <label><input type="radio" name="map" value="people" /><span data-t="people">Population</span></label>
+              <label><input type="radio" name="map" value="simple" /><span data-t="simple">Simple</span></label>
+            </fieldset>
+            <fieldset>
+              <legend><svg class="icon" aria-hidden="true"><use href="#i-border" /></svg><span data-t="borders">Borders</span></legend>
+              <label><input type="radio" name="borders" value="1" checked /><span data-t="on">On</span></label>
+              <label><input type="radio" name="borders" value="0" /><span data-t="off">Off</span></label>
+            </fieldset>
+            <fieldset>
+              <legend><svg class="icon" aria-hidden="true"><use href="#i-tower" /></svg><span data-t="landmarks">Landmarks</span></legend>
+              <label><input type="radio" name="landmarks" value="1" checked /><span data-t="on">On</span></label>
+              <label><input type="radio" name="landmarks" value="0" /><span data-t="off">Off</span></label>
+            </fieldset>
+            <fieldset>
+              <legend><svg class="icon" aria-hidden="true"><use href="#i-sound" /></svg><span data-t="volume">Volume</span></legend>
+              <input type="range" name="volume" min="0" max="100" value="100" aria-label="Volume" data-t-aria-label="volume" />
+            </fieldset>
+        <button class="small" autofocus data-t="done">Done</button>
+      </form>
+    </dialog>
+    <div id="lost" role="status" data-t="lost" hidden>Connection lost. Reconnecting…</div>
+    <div id="tools">
+      <button id="pause" type="button" aria-label="menu" data-t-aria-label="keyMenu"><svg class="icon" aria-hidden="true"><use href="#i-pause" /></svg></button>
+      <button id="gear" type="button" aria-label="Settings" data-t-aria-label="settings"><svg class="icon" aria-hidden="true"><use href="#i-gear" /></svg></button>
+      <button id="sound" type="button" aria-label="Mute sound" data-t-aria-label="mute" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor" /><path class="waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" /><path class="cross" d="m17 9.5 5 5m0-5-5 5" />
+        </svg>
+      </button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

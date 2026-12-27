@@ -1,0 +1,26 @@
+{
+  "name": "geo-race",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5180",
+    "build": "vite build --outDir dist/site && vite build --ssr src/host.ts --outDir dist/server",
+    "build:itch": ": ${VITE_HOME:?set it to the address of the game server} && vite build --base ./ --outDir dist/itch && cd dist/itch && rm -f ../itch.zip && zip -qr ../itch.zip .",
+    "start": "node dist/server/host.js",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "data": "node scripts/build-data.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
