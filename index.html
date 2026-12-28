@@ -125,6 +125,7 @@
       #how button { justify-self: end; }
       #links a { display: flex; padding: 9px; border-radius: 12px; color: #a9bbd6; }
       #links a:hover { color: #f3f6fb; background: #2a4370; }
+      @media (max-height: 450px) { #links { gap: 0; } #links a { padding: 6px; } #help { padding: 7px 9px; font-size: 13px; } }
       /* An address that is not known yet stays out of sight. */
       #links a[href=''] { display: none; }
       #status:empty { display: none; }
@@ -410,7 +411,7 @@
         <button id="help" type="button" class="quiet small" data-t="help">How to play</button>
         <a href="https://github.com/qobulovasror/geo-race" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github" /></svg></a>
         <a href="https://qobulov.uz" target="_blank" rel="noopener" title="qobulov.uz" aria-label="qobulov.uz"><svg class="icon" aria-hidden="true"><use href="#i-person" /></svg></a>
-        <a href="" target="_blank" rel="noopener" title="Telegram" aria-label="Telegram"><svg class="icon" aria-hidden="true"><use href="#i-telegram" /></svg></a>
+        <a href="https://t.me/AsrorQobulovBlog" target="_blank" rel="noopener" title="Telegram" aria-label="Telegram"><svg class="icon" aria-hidden="true"><use href="#i-telegram" /></svg></a>
       </nav>
     </div>
     <div id="over" class="screen" hidden>
