@@ -318,8 +318,9 @@ for (const id of ['leave', 'exit']) $(id).addEventListener('click', () => quit()
 
 const ask = $<HTMLDialogElement>('ask');
 const options = $<HTMLDialogElement>('options');
+const how = $<HTMLDialogElement>('how');
 const playing = () => shown !== null && shown.phase !== 'over';
-const dialogOpen = () => ask.open || options.open || hangar.open;
+const dialogOpen = () => ask.open || options.open || hangar.open || how.open;
 
 function openDialog(dialog: HTMLDialogElement): void {
   release();
@@ -341,7 +342,9 @@ $('gear').addEventListener('click', () => {
   $('gear').blur();
   openDialog(options);
 });
-for (const d of [ask, options, hangar]) d.addEventListener('click', (e) => e.target === d && inBackdrop(d, e) && d.close());
+$('help').addEventListener('click', () => openDialog(how));
+$('got').addEventListener('click', () => how.close());
+for (const d of [ask, options, hangar, how]) d.addEventListener('click', (e) => e.target === d && inBackdrop(d, e) && d.close());
 const inBackdrop = (d: HTMLElement, { clientX: x, clientY: y }: MouseEvent) => {
   const r = d.getBoundingClientRect();
   return x < r.left || x > r.right || y < r.top || y > r.bottom;
@@ -688,6 +691,7 @@ const won = (m: Match, me: Racer) => (me.team ? m.teams()[0]!.team === me.team :
 function speak(code: string): void {
   setLang(code);
   document.documentElement.lang = lang;
+  document.title = words.title;
   for (const el of document.querySelectorAll('[data-t]')) put(el, el.getAttribute('data-t') as Word);
   for (const name of ['title', 'placeholder', 'aria-label']) {
     for (const el of document.querySelectorAll(`[data-t-${name}]`)) el.setAttribute(name, words[el.getAttribute(`data-t-${name}`) as Word]);
@@ -703,9 +707,12 @@ const langBox = $<HTMLSelectElement>('lang');
 langBox.innerHTML = [...LANGS].map(([code, { name }]) => `<option value="${code}" lang="${code}">${name}</option>`).join('');
 langBox.addEventListener('change', () => {
   memory('localStorage', 'lang', langBox.value);
+  // An address like /uz/ asks for one language, so it no longer fits.
+  if (asked) history.replaceState(null, '', `/${location.hash}`);
   speak(langBox.value);
 });
-speak(pickLang([memory('localStorage', 'lang') ?? '', ...navigator.languages]));
+const asked = /^\/([a-z]{2})\/$/.exec(location.pathname)?.[1];
+speak(pickLang([asked ?? '', memory('localStorage', 'lang') ?? '', ...navigator.languages]));
 langBox.value = lang;
 
 // --- Loop ---

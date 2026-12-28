@@ -13,6 +13,8 @@ const TYPES: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.xml': 'application/xml; charset=utf-8',
 };
 
 // Held in memory, so no request can reach any other file on the disk.
@@ -26,7 +28,8 @@ for (const path of readdirSync(SITE, { recursive: true, encoding: 'utf8' })) {
 
 const web = createServer((req, res) => {
   const path = req.url!.split('?')[0]!;
-  const file = files.get(path === '/' ? '/index.html' : path);
+  const file = files.get(path.endsWith('/') ? `${path}index.html` : path);
+  if (!file && files.has(`${path}/index.html`)) return res.writeHead(301, { location: `${path}/` }).end();
   if (!file) return res.writeHead(404).end('Not found');
   const gzip = /\bgzip\b/.test(String(req.headers['accept-encoding']));
   res.writeHead(200, {

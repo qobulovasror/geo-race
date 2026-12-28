@@ -6,7 +6,7 @@
 
 **One city name. Eight little planes. Who lands there first?**
 
-[**▶ Play in your browser**](https://geo-race-production.up.railway.app)
+[**▶ Play in your browser**](https://georace.qobulov.uz)
 
 Free · no account · nothing to install · computer and phone
 

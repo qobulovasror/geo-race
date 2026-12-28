@@ -5,7 +5,7 @@
 ![Geo Race](./itch/1-race.png)
 
 3D globusda berilgan shaharni topib, samolyotda uchib borish o'yini.
-Yakka (botlar bilan) yoki do'stlar bilan 8 kishigacha, xona havolasi orqali. **O'ynash: https://geo-race-production.up.railway.app**
+Yakka (botlar bilan) yoki do'stlar bilan 8 kishigacha, xona havolasi orqali. **O'ynash: https://georace.qobulov.uz**
 
 ## Ishga tushirish
 
@@ -66,6 +66,10 @@ npx @railway/cli domain   # https manzil beradi
 Yangi versiyani chiqarish: `npx @railway/cli up --service geo-race` (ketayotgan o'yinlar uziladi).
 
 Replica soni 1 bo'lib qolsin: xonalar server xotirasida.
+
+O'z domeni: `cloudflare/worker.js` georace.qobulov.uz ga kelgan hamma so'rovni Railway'ga uzatadi. O'zgarsa: `npx wrangler deploy --config cloudflare/wrangler.jsonc`.
+
+Qidiruv uchun sahifalar (`/uz/`, `sitemap.xml`): `scripts/pages.ts`, build paytida yasaladi.
 
 itch.io: o'sha manzil bilan zip yig'iladi (`dist/itch.zip`). Server yangilansa, zip ham qayta yuklanadi.
 
