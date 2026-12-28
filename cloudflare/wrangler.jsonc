@@ -1,0 +1,8 @@
+{
+  "name": "geo-race",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "georace.qobulov.uz", "custom_domain": true }],
+  "vars": { "SERVER": "https://geo-race-production.up.railway.app" }
+}

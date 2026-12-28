@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 import page from '../index.html?raw';
+import { page as translate } from '../scripts/pages';
 import raw from '../src/data/cities.json';
 import names from '../src/data/names.json';
 import { LANGS, lang, pickLang, place, setLang, words, type Words } from '../src/i18n';
@@ -78,4 +79,17 @@ it('picks the language of the browser, or English', () => {
   expect([lang, words.play, place('Moscow'), place('Asia')]).toEqual(['tr', 'Oyna', 'Moskova', 'Asya']);
   setLang('xx');
   expect([lang, place('Moscow')]).toEqual(['en', 'Moscow']);
+});
+
+it('builds a page that can be read in each language without running the game', () => {
+  const codes = [...LANGS.keys()];
+  for (const [code, texts] of LANGS) {
+    const html = translate(page, code, texts, codes);
+    expect(html).toContain(`<html lang="${code}">`);
+    expect(html).toContain(`<title>${texts.title}</title>`);
+    expect(html).toContain(texts.learnText);
+    if (code !== 'en') expect(html).not.toContain(en.learnText);
+    expect(html).toContain(`rel="canonical" href="https://georace.qobulov.uz/${code === 'en' ? '' : `${code}/`}"`);
+    expect(html.match(/hreflang=/g)).toHaveLength(codes.length + 1);
+  }
 });

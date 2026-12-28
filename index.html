@@ -3,9 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Geo Race</title>
+    <title>Geo Race: 3D geography game to play with friends</title>
     <meta name="description" content="Everyone gets the same city name. Find its light on the globe and land there first." />
-    <meta property="og:title" content="Geo Race" />
+    <meta property="og:title" content="Geo Race: 3D geography game to play with friends" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://georace.qobulov.uz/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:description" content="Everyone gets the same city name. Find its light on the globe and land there first." />
     <meta name="theme-color" content="#050b16" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
@@ -113,7 +118,11 @@
       #colors input:checked + span:not(:has(svg)) { box-shadow: 0 0 0 3px #0b1a30, 0 0 0 6px #f3f6fb; }
       #colors input:disabled + span { opacity: 0.2; cursor: default; }
       #colors { gap: 12px; }
-      #links { display: flex; gap: 6px; }
+      #links { display: flex; gap: 6px; align-items: center; }
+      #help { padding: 8px 12px; font-size: 14px; }
+      #how { max-width: 600px; }
+      #how h3 { margin: 0 0 4px; font-size: 18px; }
+      #how button { justify-self: end; }
       #links a { display: flex; padding: 9px; border-radius: 12px; color: #a9bbd6; }
       #links a:hover { color: #f3f6fb; background: #2a4370; }
       /* An address that is not known yet stays out of sight. */
@@ -398,6 +407,7 @@
       </div>
       <!-- A link without an address is hidden: fill in the href to show it. -->
       <nav id="links">
+        <button id="help" type="button" class="quiet small" data-t="help">How to play</button>
         <a href="https://github.com/qobulovasror/geo-race" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github" /></svg></a>
         <a href="https://qobulov.uz" target="_blank" rel="noopener" title="qobulov.uz" aria-label="qobulov.uz"><svg class="icon" aria-hidden="true"><use href="#i-person" /></svg></a>
         <a href="" target="_blank" rel="noopener" title="Telegram" aria-label="Telegram"><svg class="icon" aria-hidden="true"><use href="#i-telegram" /></svg></a>
@@ -433,6 +443,14 @@
         <p id="team-color" data-t="teamColor">In a team game your plane has the color of your team.</p>
         <button class="small" autofocus data-t="done">Done</button>
       </form>
+    </dialog>
+    <dialog id="how" class="card" aria-labelledby="how-title">
+      <h2 id="how-title" tabindex="-1" autofocus data-t="help">How to play</h2>
+      <div><h3 data-t="findTitle">Find the city</h3><p data-t="findText">Everyone starts over the same spot and sees the same city name. The globe is full of lights without names. Work out which one it is, fly there and press Space or the pin button.</p></div>
+      <div><h3 data-t="hintTitle">Not sure where it is?</h3><p data-t="hintText">Hold Tab, or the globe button on a phone, to see the whole Earth. After a while hints appear: first the continent, then the country. A wrong light slows you down but tells you which city it was.</p></div>
+      <div><h3 data-t="friendsTitle">Play with friends</h3><p data-t="friendsText">Press “Play with friends” and send the link. Up to 8 people can race each other or fly in two teams. It is free and needs no account.</p></div>
+      <div><h3 data-t="learnTitle">Learn the map</h3><p data-t="learnText">Race bots on your own on three levels, from famous capitals to hard-to-find cities. After a few rounds you remember where the countries and cities are.</p></div>
+      <button id="got" type="button" class="small" data-t="done">Done</button>
     </dialog>
     <dialog id="options" class="card" aria-labelledby="options-title">
       <h2 id="options-title" data-t="settings">Settings</h2>

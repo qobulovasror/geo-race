@@ -5,6 +5,16 @@ export default {
 
   // Menu and lobby
   tagline: 'Everyone gets the same city name. Find its light on the globe and land there first.',
+  title: 'Geo Race: 3D geography game to play with friends',
+  help: 'How to play',
+  findTitle: 'Find the city',
+  findText: 'Everyone starts over the same spot and sees the same city name. The globe is full of lights without names. Work out which one it is, fly there and press Space or the pin button.',
+  hintTitle: 'Not sure where it is?',
+  hintText: 'Hold Tab, or the globe button on a phone, to see the whole Earth. After a while hints appear: first the continent, then the country. A wrong light slows you down but tells you which city it was.',
+  friendsTitle: 'Play with friends',
+  friendsText: 'Press “Play with friends” and send the link. Up to 8 people can race each other or fly in two teams. It is free and needs no account.',
+  learnTitle: 'Learn the map',
+  learnText: 'Race bots on your own on three levels, from famous capitals to hard-to-find cities. After a few rounds you remember where the countries and cities are.',
   room: 'Room',
   linkLabel: 'Link for your friends',
   copy: 'Copy link',
